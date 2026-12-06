@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8"><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Karaokê Prototype</title>
+<style>
+:root{--bg:#120c1f;--panel:#1d1430;--panel2:#271b40;--text:#f4eefe;--muted:#a99cc4;--accent:#ff3d8b;--accent2:#7c4dff;--ok:#3ddc97;--border:#3a2b5c}
+@media (prefers-color-scheme: light){:root{--bg:#f6f2ff;--panel:#ffffff;--panel2:#efe8ff;--text:#1d1430;--muted:#5e5478;--accent:#e0216f;--accent2:#5b2ee0;--ok:#138a5a;--border:#d9cdf5}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{padding-block:18px;padding-inline:24px;display:flex;align-items:center;gap:12px;border-block-end:1px solid var(--border)}
+header h1{margin:0;font-size:1.5rem}
+header h1 span{color:var(--accent)}
+.badge{font-size:.75rem;padding-block:3px;padding-inline:10px;border-radius:999px;background:var(--panel2);color:var(--muted)}
+main{display:grid;grid-template-columns:1fr 380px;gap:20px;padding:20px 24px;max-width:1400px;margin-inline:auto}
+@media (max-width:950px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}
+.player{aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#bbb;text-align:center}
+.player iframe{width:100%;height:100%;border:0}
+.now{margin-block-start:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.now .t{font-size:1.15rem;font-weight:600}
+.now .s{color:var(--muted)}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding-block:8px;padding-inline:14px;background:var(--accent2);color:#fff}
+button.alt{background:var(--panel2);color:var(--text);border:1px solid var(--border)}
+button.pink{background:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}
+input{font:inherit;width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text)}
+.row{display:flex;gap:8px;align-items:center}
+h2{margin-block:0 10px;font-size:1.05rem}
+.hint{font-size:.8rem;color:var(--muted);margin-block:6px 0}
+ul{list-style:none;margin:0;padding:0}
+.song{display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;border:1px solid transparent}
+.song:hover{background:var(--panel2)}
+.song.active{border-color:var(--accent);background:var(--panel2)}
+.song .num{inline-size:24px;color:var(--muted);text-align:center}
+.song .info{flex:1;min-width:0}
+.song .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .artist{font-size:.85rem;color:var(--muted)}
+.song button{padding-block:5px;padding-inline:10px;font-size:.85rem}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-block-start:12px}
+.res{background:var(--panel2);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.res .thumb{aspect-ratio:16/9;background:#000 center/cover no-repeat}
+.res .body{padding:8px;flex:1;display:flex;flex-direction:column;gap:6px}
+.res .rt{font-size:.85rem;font-weight:600;line-height:1.25}
+.res .rc{font-size:.75rem;color:var(--muted)}
+.res .acts{display:flex;gap:6px;margin-block-start:auto}
+.res .acts button{flex:1;padding-block:6px;padding-inline:6px;font-size:.8rem}
+.status{font-size:.85rem;color:var(--muted);margin-block-start:8px}
+.side{display:flex;flex-direction:column;gap:20px}
+details summary{cursor:pointer;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎤 Karaok<span>ê</span></h1>
+  <span class="badge">Prototype · karaoke-only search</span>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <div class="player" id="player"><div>🎶<br>Pick a song from the list or search for one to start singing</div></div>
+      <div class="now">
+        <div><div class="t" id="nowTitle">Nothing playing</div><div class="s" id="nowArtist">—</div></div>
+        <div class="row">
+          <button class="alt" id="prevBtn">⏮ Previous</button>
+          <button class="pink" id="nextBtn">Next ⏭</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-block-start:20px">
+      <h2>🔎 Search karaoke songs on YouTube</h2>
+      <form class="row" id="searchForm">
+        <input id="q" placeholder="Song or singer (e.g. Evidências Chitãozinho)" autocomplete="off">
+        <button type="submit">Search</button>
+      </form>
+      <p class="hint">The word <b>“karaoke”</b> is added to every search automatically, and only videos with “karaoke” in the title are shown.</p>
+      <div class="status" id="status"></div>
+      <div class="results" id="results"></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <h2>🎵 Song list</h2>
+      <ul id="playlist"></ul>
+    </div>
+    <div class="card">
+      <h2>➕ Add song to list</h2>
+      <form id="addForm" style="display:flex;flex-direction:column;gap:8px">
+        <input id="addName" placeholder="Song name" required>
+        <input id="addArtist" placeholder="Singer" required>
+        <button type="submit">Add to list</button>
+      </form>
+    </div>
+    <div class="card">
+      <details>
+        <summary>⚙️ YouTube API key (needed for in-app search)</summary>
+        <p class="hint">Paste a YouTube Data API v3 key. It is saved only in this browser. Without a key, searches open YouTube in a new tab (still filtered with “karaoke”).</p>
+        <div class="row" style="margin-block-start:8px">
+          <input id="apiKey" placeholder="AIza..." type="password">
+          <button class="alt" id="saveKey">Save</button>
+        </div>
+      </details>
+    </div>
+  </aside>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  const KEYWORD = "karaoke";              // forced keyword (hidden in the code)
+  const $ = id => document.getElementById(id);
+
+  // Starter list: name + singer. Video is found automatically via karaoke search.
+  let songs = JSON.parse(localStorage.getItem("kk_songs") || "null") || [
+    {name:"Evidências", artist:"Chitãozinho & Xororó"},
+    {name:"Garçom", artist:"Reginaldo Rossi"},
+    {name:"Bohemian Rhapsody", artist:"Queen"},
+    {name:"Shallow", artist:"Lady Gaga & Bradley Cooper"},
+    {name:"Ainda Bem", artist:"Marisa Monte"},
+    {name:"Livin' on a Prayer", artist:"Bon Jovi"},
+    {name:"Pais e Filhos", artist:"Legião Urbana"},
+    {name:"I Will Survive", artist:"Gloria Gaynor"}
+  ];
+  let current = -1;
+  let apiKey = localStorage.getItem("kk_key") || "";
+  $("apiKey").value = apiKey;
+
+  const save = () => localStorage.setItem("kk_songs", JSON.stringify(songs));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const decode = s => { const t=document.createElement("textarea"); t.innerHTML=s; return t.value; };
+  const isKaraoke = title => /kara[oô]k[eê]/i.test(title);
+  const withKeyword = q => /kara[oô]k[eê]/i.test(q) ? q : q.trim() + " " + KEYWORD;
+
+  function renderList(){
+    const ul = $("playlist"); ul.innerHTML = "";
+    songs.forEach((s,i)=>{
+      const li = document.createElement("li");
+      li.className = "song" + (i===current ? " active" : "");
+      li.innerHTML = `<span class="num">${i===current?"▶":i+1}</span>
+        <div class="info"><div class="name">${esc(s.name)}</div><div class="artist">${esc(s.artist)}</div></div>
+        <button class="play">Sing</button><button class="alt del" title="Remove">✕</button>`;
+      li.querySelector(".play").addEventListener("click", ()=>playIndex(i));
+      li.querySelector(".del").addEventListener("click", ()=>{
+        songs.splice(i,1); if(current===i) current=-1; else if(current>i) current--; save(); renderList();
+      });
+      ul.appendChild(li);
+    });
+  }
+
+  function embed(videoId, title, artist){
+    $("player").innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="Karaoke player"></iframe>`;
+    $("nowTitle").textContent = title; $("nowArtist").textContent = artist || "";
+  }
+
+  async function ytSearch(q, max){
+    const url = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults="
+      + (max||20) + "&q=" + encodeURIComponent(withKeyword(q)) + "&key=" + encodeURIComponent(apiKey);
+    const r = await fetch(url); const j = await r.json();
+    if(j.error) throw new Error(j.error.message);
+    return (j.items||[]).map(it=>({id:it.id.videoId, title:decode(it.snippet.title), channel:decode(it.snippet.channelTitle),
+      thumb:(it.snippet.thumbnails.medium||it.snippet.thumbnails.default).url})).filter(v=>isKaraoke(v.title));
+  }
+
+  function openYouTube(q){
+    window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(withKeyword(q)), "_blank", "noopener");
+  }
+
+  async function playIndex(i){
+    if(i<0 || i>=songs.length) return;
+    current = i; renderList();
+    const s = songs[i];
+    if(s.videoId){ embed(s.videoId, s.name, s.artist); return; }
+    if(!apiKey){ $("status").textContent = "No API key – opening YouTube karaoke search in a new tab."; openYouTube(s.name+" "+s.artist); return; }
+    $("nowTitle").textContent = "Searching karaoke for “"+s.name+"”…"; $("nowArtist").textContent = s.artist;
+    try{
+      const res = await ytSearch(s.name+" "+s.artist, 10);
+      if(!res.length){ $("nowTitle").textContent = "No karaoke version found"; return; }
+      s.videoId = res[0].id; save(); embed(s.videoId, s.name, s.artist);
+    }catch(e){ $("nowTitle").textContent = "Search error: "+e.message; }
+  }
+
+  function renderResults(list){
+    const box = $("results"); box.innerHTML = "";
+    list.forEach(v=>{
+      const d = document.createElement("div"); d.className="res";
+      d.innerHTML = `<div class="thumb" style="background-image:url('${esc(v.thumb)}')"></div>
+        <div class="body"><div class="rt">${esc(v.title)}</div><div class="rc">${esc(v.channel)}</div>
+        <div class="acts"><button class="pink p">▶ Sing now</button><button class="alt a">+ List</button></div></div>`;
+      d.querySelector(".p").addEventListener("click", ()=>{ current=-1; renderList(); embed(v.id, v.title, v.channel); });
+      d.querySelector(".a").addEventListener("click", ()=>{
+        const q = $("q").value.trim();
+        songs.push({name: v.title.replace(/\s*[\(\[\-|].*kara[oô]k[eê].*$/i,"").trim() || v.title, artist: q || v.channel, videoId: v.id});
+        save(); renderList();
+      });
+      box.appendChild(d);
+    });
+  }
+
+  $("searchForm").addEventListener("submit", async ev=>{
+    ev.preventDefault();
+    const q = $("q").value.trim(); if(!q) return;
+    if(!apiKey){ $("status").textContent = "No API key saved – opening YouTube search for “"+withKeyword(q)+"”."; openYouTube(q); return; }
+    $("status").textContent = "Searching “"+withKeyword(q)+"”…"; $("results").innerHTML = "";
+    try{
+      const res = await ytSearch(q, 25);
+      $("status").textContent = res.length ? res.length+" karaoke video(s) found." : "No karaoke videos found for this search.";
+      renderResults(res);
+    }catch(e){ $("status").textContent = "Search error: "+e.message; }
+  });
+
+  $("addForm").addEventListener("submit", ev=>{
+    ev.preventDefault();
+    songs.push({name:$("addName").value.trim(), artist:$("addArtist").value.trim()});
+    $("addName").value=""; $("addArtist").value=""; save(); renderList();
+  });
+
+  $("saveKey").addEventListener("click", ()=>{
+    apiKey = $("apiKey").value.trim(); localStorage.setItem("kk_key", apiKey);
+    $("status").textContent = apiKey ? "API key saved." : "API key removed.";
+  });
+
+  $("nextBtn").addEventListener("click", ()=>playIndex(current+1 < songs.length ? current+1 : 0));
+  $("prevBtn").addEventListener("click", ()=>playIndex(current>0 ? current-1 : songs.length-1));
+
+  renderList();
+})();
+</script>
+</body>
+</html>
