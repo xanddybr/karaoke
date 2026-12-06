@@ -32,24 +32,25 @@ body.stage-mode.list-collapsed .stage-list-card{display:none !important}
 .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px}
 .player{position:relative;width:100%;aspect-ratio:16/9;max-height:58vh;background:#000;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;text-align:center}
 .player iframe{width:100%;height:100%;border:0}
-.stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:24px;padding:20px;overflow:hidden;animation:stageFadeIn .45s ease-out}
+.stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:28px;padding:24px;overflow:hidden;animation:stageFadeIn .45s ease-out}
 @keyframes stageFadeIn{from{opacity:0;transform:scale(1.02)}to{opacity:1;transform:scale(1)}}
 .stage-bg{position:absolute;inset:0;background:url('guginhaok.jpeg') center/cover no-repeat;filter:blur(18px) brightness(.4);transform:scale(1.12)}
-.stage-thumb-box{position:relative;z-index:1;height:clamp(130px,68%,280px);max-width:44%;aspect-ratio:1/1;border-radius:16px;overflow:hidden;border:2px solid var(--accent);box-shadow:0 14px 36px rgba(0,0,0,.65);flex-shrink:0}
+.stage-thumb-box{position:relative;z-index:1;height:clamp(180px,74%,400px);max-width:48%;aspect-ratio:1/1;border-radius:16px;overflow:hidden;border:2px solid var(--accent);box-shadow:0 14px 36px rgba(0,0,0,.65);flex-shrink:0}
 .stage-thumb{width:100%;height:100%;object-fit:cover;display:block}
-.stage-brand{position:absolute;inset-inline:0;inset-block-end:0;padding:26px 10px 10px;background:linear-gradient(transparent,rgba(18,12,31,.94) 58%);font-size:clamp(.95rem,2vw,1.3rem);font-weight:800;text-align:center;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.85);line-height:1.15}
+.stage-brand{position:absolute;inset-inline:0;inset-block-end:0;padding:28px 12px 12px;background:linear-gradient(transparent,rgba(18,12,31,.94) 58%);font-size:clamp(1.05rem,2.2vw,1.5rem);font-weight:800;text-align:center;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.85);line-height:1.15}
 .stage-brand span{color:var(--accent)}
-.stage-copy{position:relative;z-index:1;max-width:360px;text-align:left;display:flex;flex-direction:column;gap:8px}
-.stage-tag{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700}
-.stage-title{font-size:clamp(1rem,2.2vw,1.35rem);font-weight:700;line-height:1.2}
-.stage-sub{font-size:.9rem;color:#ddd}
+.stage-copy{position:relative;z-index:1;max-width:520px;min-width:0;text-align:left;display:flex;flex-direction:column;gap:10px}
+.stage-tag{font-size:clamp(.82rem,1.1vw,.95rem);text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:700}
+.stage-title{font-size:clamp(1.35rem,2.8vw,2rem);font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+.stage-title.stage-singer{font-size:clamp(1.9rem,4.2vw,3.1rem);line-height:1.1;text-shadow:0 3px 12px rgba(0,0,0,.6)}
+.stage-sub{font-size:clamp(.95rem,1.5vw,1.2rem);color:#ddd}
 .stage-actions{display:flex;align-items:center;gap:10px;margin-block-start:4px;flex-wrap:wrap}
-.stage-count{font-size:.82rem;color:#ccc}
+.stage-count{font-size:.88rem;color:#ccc}
 .pause-overlay{position:absolute;inset:0;z-index:5;opacity:0;pointer-events:none;transition:opacity .65s ease}
 .pause-overlay.visible{opacity:1}
 .pause-overlay .stage{animation:none}
 .pause-overlay .stage-actions{pointer-events:auto}
-@media (max-width:680px),(max-height:460px){.stage{flex-direction:column;gap:10px;padding:12px}.stage-thumb-box{height:clamp(100px,46%,180px);max-width:65%}.stage-copy{text-align:center;align-items:center}.stage-sub{font-size:.82rem}}
+@media (max-width:680px),(max-height:460px){.stage{flex-direction:column;gap:12px;padding:12px}.stage-thumb-box{height:clamp(130px,52%,230px);max-width:72%}.stage-copy{text-align:center;align-items:center}.stage-title.stage-singer{font-size:clamp(1.45rem,5vw,2.1rem)}.stage-sub{font-size:.88rem}}
 .now{margin-block-start:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .now-info{display:flex;align-items:center;gap:10px;min-width:0}
 .now-thumb{inline-size:40px;block-size:40px;border-radius:8px;object-fit:cover;border:1px solid var(--border);flex-shrink:0}
@@ -663,7 +664,8 @@ ul{list-style:none;margin:0;padding:0}
       esc(singerDisplay(currentSinger)),
       esc(songLine(currentSongTitle, currentSongArtist) || "Karaokê"),
       `<div class="stage-actions"><button class="pink" id="resumeBtn">▶ Continuar</button></div>`,
-      `<div class="stage-count">♪ Música ambiente: Ode à Alegria (Beethoven · Domínio Público)</div>`
+      `<div class="stage-count">♪ Música ambiente: Ode à Alegria (Beethoven · Domínio Público)</div>`,
+      "stage-singer"
     );
     const btn = el.querySelector("#resumeBtn");
     if(btn){
@@ -827,7 +829,7 @@ ul{list-style:none;margin:0;padding:0}
     stopBumperMusic(0.25);
   }
 
-  function stageShell(tag, title, sub, actionsHtml, footerHtml){
+  function stageShell(tag, title, sub, actionsHtml, footerHtml, titleClass){
     return `<div class="stage">
       <div class="stage-bg"></div>
       <div class="stage-thumb-box">
@@ -836,7 +838,7 @@ ul{list-style:none;margin:0;padding:0}
       </div>
       <div class="stage-copy">
         <div class="stage-tag">${tag}</div>
-        <div class="stage-title">${title}</div>
+        <div class="stage-title${titleClass ? " " + titleClass : ""}">${title}</div>
         <div class="stage-sub">${sub}</div>
         ${actionsHtml || ""}
         ${footerHtml || ""}
@@ -1044,7 +1046,9 @@ ul{list-style:none;margin:0;padding:0}
       `<div class="stage-actions">
         <button class="pink" id="skipBumperBtn">▶ Tocar agora</button>
         <span class="stage-count" id="bumperCount">Começando em ${remaining}s…</span>
-      </div>`
+      </div>`,
+      "",
+      "stage-singer"
     );
     $("skipBumperBtn").addEventListener("click", ()=>embed(videoId, title, artist, singer));
     countdownTimer = setInterval(()=>{
