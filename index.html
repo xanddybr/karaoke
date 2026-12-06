@@ -87,8 +87,9 @@ h2{margin-block:0 10px;font-size:1.05rem}
 .hint{font-size:.8rem;color:var(--muted);margin-block:6px 0}
 ul{list-style:none;margin:0;padding:0}
 #remotePlaylist{max-height:580px;overflow-y:auto}
-.song{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;border:1px solid transparent}
+.song{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer;user-select:none}
 .song:hover{background:var(--panel2)}
+.song:focus-visible{outline:2px solid var(--accent2);outline-offset:-1px}
 .song.active{border-color:var(--accent);background:var(--panel2)}
 .song .num{inline-size:24px;color:var(--muted);text-align:center}
 .song .info{flex:1;min-width:0}
@@ -233,6 +234,7 @@ ul{list-style:none;margin:0;padding:0}
   let drawerUserToggled = false;
   let drawerFallbackTimer = null;
   let remoteWin = null;
+  let stageWin = null;
   let bgMuted = localStorage.getItem("kk_bg_muted") === "1";
   const failedIds = new Set();
   const seenMsgs = new Set();
@@ -274,7 +276,7 @@ ul{list-style:none;margin:0;padding:0}
     document.addEventListener(ev, e=>{
       if(isRemote) return;
       try{
-        if(!hasPlayed && e.target && e.target.closest && e.target.closest(".play, .p")){
+        if(!hasPlayed && e.target && e.target.closest && ((e.target.closest(".song") && !e.target.closest(".del")) || e.target.closest(".p"))){
           stopBumperMusic(0.05);
         }
         getAudioCtx();
@@ -722,6 +724,9 @@ ul{list-style:none;margin:0;padding:0}
     if(isRemote && window.opener && !window.opener.closed){
       try{ window.opener.postMessage(msg, "*"); }catch(_){}
     }
+    if(isRemote && stageWin && !stageWin.closed && stageWin !== window.opener){
+      try{ stageWin.postMessage(msg, "*"); }catch(_){}
+    }
     if(!isRemote && remoteWin && !remoteWin.closed){
       try{ remoteWin.postMessage(msg, "*"); }catch(_){}
     }
@@ -884,13 +889,28 @@ ul{list-style:none;margin:0;padding:0}
   function buildSongItem(s, i, onPlay, onRemove){
     const li = document.createElement("li");
     li.className = "song" + (i===current ? " active" : "");
+    li.tabIndex = 0;
+    li.title = "Clique para cantar";
     const singerLabel = (s.singer && s.singer.trim()) ? s.singer.trim().toUpperCase() : "PALCO LIVRE";
     const songSub = songLine(s.name, s.artist);
     li.innerHTML = `<span class="num">${i===current?"▶":i+1}</span>
       <div class="info"><div class="name">🎤 ${esc(singerLabel)}</div><div class="artist">${esc(songSub)}</div></div>
-      <button class="play">Cantar</button><button class="alt del" title="Remover">✕</button>`;
-    li.querySelector(".play").addEventListener("click", onPlay);
-    li.querySelector(".del").addEventListener("click", onRemove);
+      <button class="alt del" title="Remover">✕</button>`;
+    li.addEventListener("click", ev=>{
+      if(ev.target.closest(".del")) return;
+      onPlay();
+    });
+    li.addEventListener("keydown", ev=>{
+      if(ev.target !== li) return;
+      if(ev.key === "Enter" || ev.key === " "){
+        ev.preventDefault();
+        onPlay();
+      }
+    });
+    li.querySelector(".del").addEventListener("click", ev=>{
+      ev.stopPropagation();
+      onRemove();
+    });
     return li;
   }
 
@@ -1145,6 +1165,12 @@ ul{list-style:none;margin:0;padding:0}
     if(!/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(ev.origin)) return;
     let data;
     try{ data = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data; }catch(_){ return; }
+    if(data.event === "onReady" && playerFrame && playerFrame.contentWindow && !playerPaused){
+      try{
+        playerFrame.contentWindow.postMessage(JSON.stringify({event:"command", func:"playVideo", args:[]}), "*");
+      }catch(_){}
+      return;
+    }
     if(data.event === "onError"){
       clearPauseMusic();
       resetDrawerTracking();
@@ -1265,10 +1291,23 @@ ul{list-style:none;margin:0;padding:0}
     try{
       const res = await ytSearch(s.name+" "+s.artist, 10);
       if(seq !== playSeq) return;
-      if(!res.length){ setNowPlaying(s.singer, "Nenhuma versão karaokê encontrada", s.name); playerPhase = "indisponível"; broadcastState(); return; }
+      if(!res.length){
+        setNowPlaying(s.singer, "Nenhuma versão karaokê encontrada", s.name);
+        setStatus("Nenhuma versão karaokê encontrada para “" + s.name + "”.");
+        playerPhase = "indisponível";
+        broadcastState();
+        return;
+      }
       const alt = res.find(v => !failedIds.has(v.id)) || res[0];
       s.videoId = alt.id; broadcastSongs(); playClip(s.videoId, s.name, s.artist, forceIntermission, s.singer);
-    }catch(e){ if(seq === playSeq){ setNowPlaying(s.singer, "Erro na busca: "+e.message, s.name); playerPhase = "erro"; broadcastState(); } }
+    }catch(e){
+      if(seq === playSeq){
+        setNowPlaying(s.singer, "Erro na busca: "+e.message, s.name);
+        setStatus("Erro na busca: " + e.message);
+        playerPhase = "erro";
+        broadcastState();
+      }
+    }
   }
 
   function renderResults(list){
@@ -1303,8 +1342,8 @@ ul{list-style:none;margin:0;padding:0}
     if(window.opener && !window.opener.closed){
       try{ window.opener.focus(); return; }catch(_){}
     }
-    const win = window.open(buildViewUrl(null), "guguinhaoke_stage");
-    if(win) win.focus();
+    stageWin = window.open(buildViewUrl(null), "guguinhaoke_stage");
+    if(stageWin) stageWin.focus();
   });
 
   if(isRemote){
@@ -1602,6 +1641,7 @@ ul{list-style:none;margin:0;padding:0}
 
     
     $("rToggleBtn").addEventListener("click", ()=>sendCommand("togglePause"));
+    $("rNextBtn").addEventListener("click", ()=>sendCommand("next"));
     $("rStandbyBtn").addEventListener("click", ()=>sendCommand("standby"));
 
     try{
